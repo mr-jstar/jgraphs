@@ -624,7 +624,7 @@ public class GraphAlgorithms {
             //System.err.println("A: " + A);
             //System.err.println("B: " + B);
             improvement = false;
-            List<vertexA> swaps = new ArrayList<>();
+            List<vertexSwapGain> swaps = new ArrayList<>();
 
             // Oblicz D dla każdego węzła
             Map<Integer, Double> D = calculateD(graph, A, B);
@@ -634,7 +634,7 @@ public class GraphAlgorithms {
             Set<Integer> usedB = new HashSet<>();
 
             while (usedA.size() < A.size() && usedB.size() < B.size()) {
-                vertexA bestSwap = findBestSwap(graph, A, B, D, usedA, usedB, neighbours);
+                vertexSwapGain bestSwap = findBestSwap(graph, A, B, D, usedA, usedB, neighbours);
                 if (bestSwap == null) {
                     break;
                 }
@@ -724,8 +724,8 @@ public class GraphAlgorithms {
         return D;
     }
 
-    private static vertexA findBestSwap(Graph graph, Set<Integer> A, Set<Integer> B, Map<Integer, Double> D, Set<Integer> usedA, Set<Integer> usedB, List<Set<Integer>> neighbours) {
-        vertexA bestSwap = null;
+    private static vertexSwapGain findBestSwap(Graph graph, Set<Integer> A, Set<Integer> B, Map<Integer, Double> D, Set<Integer> usedA, Set<Integer> usedB, List<Set<Integer>> neighbours) {
+        vertexSwapGain bestSwap = null;
         double maxGain = Double.NEGATIVE_INFINITY;
 
         for (Integer a : A) {
@@ -748,15 +748,15 @@ public class GraphAlgorithms {
                 double gain = D.get(a) + D.get(b) - 2 * edgeWeight;
                 if (gain > maxGain) {
                     maxGain = gain;
-                    bestSwap = new vertexA(a, b, gain);
+                    bestSwap = new vertexSwapGain(a, b, gain);
                 }
             }
         }
         return bestSwap;
     }
 
-    private static vertexA findBestSwapSlowly(Graph graph, Set<Integer> A, Set<Integer> B, Map<Integer, Double> D, Set<Integer> usedA, Set<Integer> usedB) {
-        vertexA bestSwap = null;
+    private static vertexSwapGain findBestSwapSlowly(Graph graph, Set<Integer> A, Set<Integer> B, Map<Integer, Double> D, Set<Integer> usedA, Set<Integer> usedB) {
+        vertexSwapGain bestSwap = null;
         double maxGain = Double.NEGATIVE_INFINITY;
 
         for (Integer a : A) {
@@ -779,19 +779,19 @@ public class GraphAlgorithms {
                 double gain = D.get(a) + D.get(b) - 2 * edgeWeight;
                 if (gain > maxGain) {
                     maxGain = gain;
-                    bestSwap = new vertexA(a, b, gain);
+                    bestSwap = new vertexSwapGain(a, b, gain);
                 }
             }
         }
         return bestSwap;
     }
 
-    private static class vertexA {
+    private static class vertexSwapGain {
 
         Integer vertexA, vertexB;
         double gain;
 
-        vertexA(Integer vA, Integer vB, double gain) {
+        vertexSwapGain(Integer vA, Integer vB, double gain) {
             this.vertexA = vA;
             this.vertexB = vB;
             this.gain = gain;
@@ -981,7 +981,7 @@ public class GraphAlgorithms {
             nonWghtDeg[i] = g.getNeighbours(nodes[i]).size();
         }
         Arrays.sort(nodes, (i, j) -> Integer.compare(nonWghtDeg[i], nonWghtDeg[j]));
-        System.out.println("init -> " + nodes[0]);
+        //System.out.println("init -> " + nodes[0]);
         return nodes[0];
     }
 

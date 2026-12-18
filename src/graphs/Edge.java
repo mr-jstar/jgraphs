@@ -1,5 +1,6 @@
 package graphs;
 
+import java.util.HashSet;
 import java.util.Objects;
 
 /**
@@ -77,13 +78,16 @@ public class Edge implements EdgeInterface {
     @Override
     public boolean equals(Object o) {
         return o instanceof Edge
-                && (((Edge) o).vertexA == vertexA && ((Edge) o).vertexB == vertexB || ((Edge) o).vertexA == vertexB && ((Edge) o).vertexB == vertexA)
+                && (
+                    ((Edge) o).vertexA == vertexA && ((Edge) o).vertexB == vertexB || 
+                    ((Edge) o).vertexA == vertexB && ((Edge) o).vertexB == vertexA
+                )
                 && ((Edge) o).weight == weight;
     }
 
     @Override
     public int hashCode() {
-        return 7 * vertexA + 17 * vertexB + 251 * Objects.hash(weight) + 31 * Objects.hash(name);
+        return 7 * Integer.min(vertexA,vertexB) + 17 * Integer.max(vertexA,vertexB) + 251 * Objects.hash(weight) + 31 * Objects.hash(name);
     }
 
     @Override
@@ -95,5 +99,20 @@ public class Edge implements EdgeInterface {
     public String getName() {
         return name;
     }
+    
+    public static void main(String[] args) {
+        Edge e1 = new Edge( 1, 2, 0.0 );
+        Edge e2 = new Edge( 2, 1, 0.0 );
+        System.out.println( e1 + " " + e1.equals(e2) + " " + e2);
+        System.out.println( e1 + " ->" + e1.hashCode() + " " + e2+ " ->" + e2.hashCode());
+        HashSet<Edge> s = new HashSet<>();
+        s.add(e1);
+        s.add(e2);
+        for (Edge e : s) {
+            String name = e.getName() != null ? e.getName() : e.getVertexA() + "-" + e.getVertexB();
+            System.out.println(name + " " + e.getVertexA() + " " + e.getVertexB() + " " + e.getWeight() + " ");
+        }
+    }
+    
 
 }

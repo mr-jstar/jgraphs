@@ -29,7 +29,7 @@ public class GridGraphView implements GraphView {
     }
 
     @Override
-    public void recalculateNodeCoordinates(int width, int height, int nodeSize, int leftSep, int topSep) {
+    public void recalculateVertexCoordinates(int width, int height, int nodeSize, int leftSep, int topSep) {
         System.out.println(width + " x " + height);
         this.topSep = topSep;
         this.leftSep = leftSep;
@@ -57,17 +57,17 @@ public class GridGraphView implements GraphView {
     }
 
     @Override
-    public Point getPosition(int nodeNum) {
+    public Point getVertexPosition(int nodeNum) {
         return new Point(leftSep + rc[nodeNum][0] * nodeSep, topSep + rc[nodeNum][1] * nodeSep);
     }
 
     @Override
-    public int getNodeSize() {
+    public int getVertexImageSize() {
         return nodeSize;
     }
 
     @Override
-    public int getNodeNum(int x, int y) {
+    public int getVertexNum(int x, int y) {
         int c = (int) ((x - leftSep) / nodeSep);
         int r = (int) ((y - topSep) / nodeSep);
         return r * graph.getNumColumns() + c;

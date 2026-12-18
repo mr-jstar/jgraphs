@@ -23,7 +23,7 @@ public class AnyGraphView implements GraphView {
     private final int[][] rc;
     private int last_width = -1;
     private int last_height = -1;
-    private int nodeSize;
+    private int vertexImageSize;
 
     private int vertexLocation;
 
@@ -46,13 +46,13 @@ public class AnyGraphView implements GraphView {
     }
 
     @Override
-    public void recalculateNodeCoordinates(int width, int height, int nodeSize, int leftSep, int topSep) {
+    public void recalculateVertexCoordinates(int width, int height, int nodeSize, int leftSep, int topSep) {
         if (last_width == width && last_height == height) {
             return;
         }
 
         if (last_width == -1 || last_height == -1) {
-            System.out.println( "Vertex Locatio method " + vertexLocation);
+            System.out.println( "Vertex Location method " + vertexLocation);
             switch (vertexLocation) {
                 case 2 -> {
                     Graph bnd = GraphAlgorithms.boundary(graph);
@@ -89,9 +89,9 @@ public class AnyGraphView implements GraphView {
                     EigenValues.powerIteration(L, 1e-6, x);
                     EigenValues.powerIterationSecondEigen(L, 1e-6, x, y);
                     System.out.println("x.y=" + EigenValues.dot(x, y));
-                    this.nodeSize = (int) (height / graph.getNumVertices());
-                    this.nodeSize = this.nodeSize > MAX_NODE_SIZE ? MAX_NODE_SIZE : this.nodeSize;
-                    this.nodeSize = this.nodeSize < MIN_NODE_SIZE ? MIN_NODE_SIZE : this.nodeSize;
+                    this.vertexImageSize = (int) (height / graph.getNumVertices());
+                    this.vertexImageSize = this.vertexImageSize > MAX_NODE_SIZE ? MAX_NODE_SIZE : this.vertexImageSize;
+                    this.vertexImageSize = this.vertexImageSize < MIN_NODE_SIZE ? MIN_NODE_SIZE : this.vertexImageSize;
                     leftSep = leftSep < 2 * nodeSize ? 2 * nodeSize : leftSep;
                     topSep = leftSep;
                     normalize(x);
@@ -137,7 +137,7 @@ public class AnyGraphView implements GraphView {
     }
 
     @Override
-    public int getNodeNum(int x, int y) {
+    public int getVertexNum(int x, int y) {
         int i = -1;
         double d2 = Double.POSITIVE_INFINITY;
         for (Integer v : graph.getVerticesNumbers()) {
@@ -151,13 +151,13 @@ public class AnyGraphView implements GraphView {
     }
 
     @Override
-    public Point getPosition(int nodeNum) {
+    public Point getVertexPosition(int nodeNum) {
         return new Point(rc[nodeNum][0], rc[nodeNum][1]);
     }
 
     @Override
-    public int getNodeSize() {
-        return nodeSize;
+    public int getVertexImageSize() {
+        return vertexImageSize;
     }
 
 }

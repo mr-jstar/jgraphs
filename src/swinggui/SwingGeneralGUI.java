@@ -212,6 +212,52 @@ public class SwingGeneralGUI extends JFrame {
                 }
             }
         });
+        JButton exportGraphButton = new JButton("Export graph");
+        exportGraphButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                if (graph != null && graph instanceof GridGraph gridGraph) {
+                    JFileChooser fileChooser = new JFileChooser(lastUsedDirectory);
+                    changeFontSize(6f, fileChooser);
+                    if (fileChooser.showSaveDialog(SwingGeneralGUI.this) == JFileChooser.APPROVE_OPTION) {
+                        File file = fileChooser.getSelectedFile();
+                        lastUsedDirectory = file.getParent();
+                        System.out.println("Save graph");
+                        try {
+                            double [] xy = new double[gridGraph.getNumVertices()*2];
+                            for( int i= 0; i < gridGraph.getNumRows(); i++)   
+                                for( int j= 0; j < gridGraph.getNumColumns(); j++) {
+                                    xy[2*(i*gridGraph.getNumColumns()+j)] = 1.0 *j / gridGraph.getNumColumns();
+                                    xy[2*(i*gridGraph.getNumColumns()+j)+1] = 1.0 *i / gridGraph.getNumRows();
+                                }
+                            GraphIO.saveBasicGraph(gridGraph, new PrintWriter(file), xy);
+                        } catch (IOException e) {
+                            error("GRAPH NOT SAVED: " + e.getLocalizedMessage());
+                        }
+                    }
+                }
+            }
+        });
+        JButton exportEdgesButton = new JButton("Export edge list");
+        exportEdgesButton.addActionListener(new ActionListener() {
+            @Override
+            public void actionPerformed(ActionEvent event) {
+                if (graph != null && graph instanceof GridGraph gridGraph) {
+                    JFileChooser fileChooser = new JFileChooser(lastUsedDirectory);
+                    changeFontSize(6f, fileChooser);
+                    if (fileChooser.showSaveDialog(SwingGeneralGUI.this) == JFileChooser.APPROVE_OPTION) {
+                        File file = fileChooser.getSelectedFile();
+                        lastUsedDirectory = file.getParent();
+                        System.out.println("Save edge list");
+                        try {
+                            GraphIO.saveEdgeList(gridGraph, new PrintWriter(file));
+                        } catch (IOException e) {
+                            error("GRAPH NOT SAVED: " + e.getLocalizedMessage());
+                        }
+                    }
+                }
+            }
+        });
         JButton loadButton = new JButton("Load");
         loadButton.addActionListener(new ActionListener() {
             @Override
@@ -340,6 +386,8 @@ public class SwingGeneralGUI extends JFrame {
         controlPanel.add(redrawButton);
         controlPanel.add(deleteButton);
         controlPanel.add(saveButton);
+        controlPanel.add(exportGraphButton);
+        controlPanel.add(exportEdgesButton);
         controlPanel.add(loadButton);
         controlPanel.add(exitButton);
         changeFontSize(6f, controlPanel);
@@ -395,7 +443,11 @@ public class SwingGeneralGUI extends JFrame {
 
         JMenuBar menuBar = new JMenuBar();
 
-        JButton[] btns = {generateButton, redrawButton, deleteButton, saveButton, loadButton, exitButton};
+        JButton[] btns = {
+            generateButton, redrawButton, deleteButton,
+            saveButton, exportGraphButton, exportEdgesButton, loadButton,
+            exitButton
+        };
 
         addToMenuBar(menuBar, "Graph", btns, currentFont);
 
@@ -454,7 +506,7 @@ public class SwingGeneralGUI extends JFrame {
                     return;
                 }
 
-                int nodeNum = graphView.getNodeNum(e.getX(), e.getY());
+                int nodeNum = graphView.getVertexNum(e.getX(), e.getY());
 
                 for (Thread t : runningAlgorithms) {
                     if (t.isAlive()) {
@@ -899,7 +951,7 @@ public class SwingGeneralGUI extends JFrame {
         }
         gc.setColor(Color.GRAY);
         gc.setStroke(new BasicStroke(2));
-        graphView.recalculateNodeCoordinates(width, height, BASICNODESIZE, leftSep, topSep);
+        graphView.recalculateVertexCoordinates(width, height, BASICNODESIZE, leftSep, topSep);
 
         for (int n = 0; n < graph.getNumVertices(); n++) {
             Set<Edge> edges = graph.getConnectionsList(n);
@@ -907,17 +959,17 @@ public class SwingGeneralGUI extends JFrame {
                 Color c = edgeCM.getColorForValue(e.getWeight());
                 //System.out.println(e.getVertexA() + "--" + e.getVertexB() + " : " + e.getWeight() + "->" + c);
                 gc.setColor(c);
-                Point vA = graphView.getPosition(e.getVertexA());
-                Point vB = graphView.getPosition(e.getVertexB());
+                Point vA = graphView.getVertexPosition(e.getVertexA());
+                Point vB = graphView.getVertexPosition(e.getVertexB());
                 gc.drawLine(vA.x, vA.y, vB.x, vB.y);
             }
         }
 
         if (division.isEmpty()) {
             gc.setColor(Color.DARK_GRAY);
-            int nodeSize = graphView.getNodeSize();
+            int nodeSize = graphView.getVertexImageSize();
             for (int p = 0; p < graph.getNumVertices(); p++) {
-                Point v = graphView.getPosition(p);
+                Point v = graphView.getVertexPosition(p);
                 //System.out.println(p + "@(" + v + ") " + nodeSize);
                 gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
             }
@@ -925,20 +977,20 @@ public class SwingGeneralGUI extends JFrame {
         } else {
             for (Edge e : division) {
                 gc.setColor(Color.BLACK);
-                Point vA = graphView.getPosition(e.getVertexA());
-                Point vB = graphView.getPosition(e.getVertexB());
+                Point vA = graphView.getVertexPosition(e.getVertexA());
+                Point vB = graphView.getVertexPosition(e.getVertexB());
                 gc.drawLine(vA.x, vA.y, vB.x, vB.y);
             }
-            int nodeSize = graphView.getNodeSize();
+            int nodeSize = graphView.getVertexImageSize();
             gc.setColor(Color.RED);
             for (Integer p : halfA) {
-                Point v = graphView.getPosition(p);
+                Point v = graphView.getVertexPosition(p);
                 //System.out.println(p + "@(" + v + ") " + nodeSize);
                 gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
             }
             gc.setColor(Color.GREEN);
             for (Integer p : halfB) {
-                Point v = graphView.getPosition(p);
+                Point v = graphView.getVertexPosition(p);
                 //System.out.println(p + "@(" + v + ") " + nodeSize);
                 gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
             }
@@ -955,7 +1007,7 @@ public class SwingGeneralGUI extends JFrame {
         gc.setColor(Color.GRAY);
         gc.setStroke(new BasicStroke(2));
         gc.setStroke(new BasicStroke(2));
-        graphView.recalculateNodeCoordinates(width, height, BASICNODESIZE, leftSep, topSep);
+        graphView.recalculateVertexCoordinates(width, height, BASICNODESIZE, leftSep, topSep);
 
         for (int n = 0; n < graph.getNumVertices(); n++) {
             Set<Edge> edges = mst.getConnectionsList(n);
@@ -963,14 +1015,14 @@ public class SwingGeneralGUI extends JFrame {
                 Color c = edgeCM.getColorForValue(e.getWeight());
                 //System.out.println(e.getVertexA() + "--" + e.getVertexB() + " : " + e.getWeight() + "->" + c);
                 gc.setColor(c);
-                Point vA = graphView.getPosition(e.getVertexA());
-                Point vB = graphView.getPosition(e.getVertexB());
+                Point vA = graphView.getVertexPosition(e.getVertexA());
+                Point vB = graphView.getVertexPosition(e.getVertexB());
                 gc.drawLine(vA.x, vA.y, vB.x, vB.y);
             }
         }
-        int nodeSize = graphView.getNodeSize();
+        int nodeSize = graphView.getVertexImageSize();
         for (int p = 0; p < graph.getNumVertices(); p++) {
-            Point v = graphView.getPosition(p);
+            Point v = graphView.getVertexPosition(p);
             gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
         }
     }
@@ -984,9 +1036,9 @@ public class SwingGeneralGUI extends JFrame {
         nodeCM = new ColorMap(pathsSS.dMin, pathsSS.dMax);
         nodeColorMapLabel.setIcon(new ImageIcon(nodeCM.createColorScaleImage(300, 20, SwingConstants.HORIZONTAL)));
         nodeScaleViewLabel.setText(nodeScaleViewLabelTxt + String.format("%.3g", pathsSS.dMin) + " -- " + String.format("%.3g", pathsSS.dMax));
-        int nodeSize = graphView.getNodeSize();
+        int nodeSize = graphView.getVertexImageSize();
         for (int p = 0; p < graph.getNumVertices(); p++) {
-            Point v = graphView.getPosition(p);
+            Point v = graphView.getVertexPosition(p);
             gc.setColor(nodeCM.getColorForValue(colors[p]));
             gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
         }
@@ -999,10 +1051,10 @@ public class SwingGeneralGUI extends JFrame {
         }
         gc.setColor(Color.WHITE);
         gc.setStroke(new BasicStroke(4));
-        Point vA = graphView.getPosition(path.get(0));
+        Point vA = graphView.getVertexPosition(path.get(0));
         Point vB;
         for (int i = 1; i < path.size(); i++) {
-            vB = graphView.getPosition(path.get(i));
+            vB = graphView.getVertexPosition(path.get(i));
             gc.drawLine(vA.x, vA.y, vB.x, vB.y);
             vA = vB;
         }

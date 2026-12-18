@@ -6,6 +6,8 @@ import java.io.PrintWriter;
 import java.io.Reader;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Random;
+import java.util.Set;
 
 /**
  *
@@ -13,14 +15,41 @@ import java.util.HashSet;
  */
 public class GraphIO {
 
-    public static void saveBasicGraph(BasicGraph g, PrintWriter pw) throws IOException {
+    public static void saveBasicGraph(BasicGraph g, PrintWriter pw, double[] xy) throws IOException {
         // file format: List of adjacency - first line contains # of nodes, next lines list of the edges connected
-        // <n_nodes>
+        // <name> 
+        // <directed> <n_nodes> <n_edges>
+        // <node_x> <node_y> 
+        // ...
+        // <name> <node_From> <node_To> <eight>
+        // ...
+        pw.println("GRAPH 1");
+        Set<Edge> edges = g.getAllEdges();
+        pw.println("false " + g.getNumVertices() + " " + edges.size());
+        if (xy != null) {
+            for (Integer v : g.getVerticesNumbers()) {
+                pw.println(xy[v * 2] + " " + xy[v * 2 + 1]);
+            }
+        } else {
+            Random r = new Random();
+            for (Integer v : g.getVerticesNumbers()) {
+                pw.println(r.nextDouble() + " " + r.nextDouble());
+            }
+        }
+        for (Edge e : edges) {
+            pw.println(e.getVertexA() + " " + e.getVertexB() + " " + 1.0);//e.getWeight());
+        }
+        pw.close();
+    }
+
+    public static void saveGridGraph(GridGraph g, PrintWriter pw) throws IOException {
+        // file format: List of adjacency - first line contains # of nodes, next lines list of the edges connected
+        // <n_rows> <n_cols>
         // <node_to> <weight> ...
         // ...
-        pw.println(g.getNumVertices());
-        for (Integer v : g.getVerticesNumbers() ) {
-            HashSet<Edge> edges = g.getConnectionsList(v);
+        pw.println(g.getNumColumns() + " " + g.getNumRows());
+        for (int i = 0; i < g.getNumColumns() * g.getNumRows(); i++) {
+            HashSet<Edge> edges = g.getConnectionsList(i);
             pw.print("\t");
             if (edges != null) {
                 for (Edge e : edges) {
@@ -28,6 +57,24 @@ public class GraphIO {
                 }
             }
             pw.println();
+        }
+        pw.close();
+    }
+
+    public static void saveEdgeList(GridGraph g, PrintWriter pw) throws IOException {
+        // file format: List of edges
+        // <n_edges>
+        // <name> <node_from> <node_to> <weight>
+        // ...
+        HashSet<Edge> allEdges = new HashSet<>();
+        for (int i = 0; i < g.getNumColumns() * g.getNumRows(); i++) {
+            allEdges.addAll(g.getConnectionsList(i));
+        }
+
+        pw.println(allEdges.size());
+        for (Edge e : allEdges) {
+            String name = e.getName() != null ? e.getName() : e.getVertexA() + "-" + e.getVertexB();
+            pw.println(name + " " + e.getVertexA() + " " + e.getVertexB() + " " + e.getWeight());
         }
         pw.close();
     }
@@ -131,24 +178,4 @@ public class GraphIO {
             throw new IOException("GridGraph can not read graph: " + e);
         }
     }
-
-    public static void saveGridGraph(GridGraph g, PrintWriter pw) throws IOException {
-        // file format: List of adjacency - first line contains # of nodes, next lines list of the edges connected
-        // <n_rows> <n_cols>
-        // <node_to> <weight> ...
-        // ...
-        pw.println(g.getNumColumns() + " " + g.getNumRows());
-        for (int i = 0; i < g.getNumColumns() * g.getNumRows(); i++) {
-            HashSet<Edge> edges = g.getConnectionsList(i);
-            pw.print("\t");
-            if (edges != null) {
-                for (Edge e : edges) {
-                    pw.print(" " + e.getVertexB() + " :" + e.getWeight() + " ");
-                }
-            }
-            pw.println();
-        }
-        pw.close();
-    }
-
 }

@@ -31,7 +31,7 @@ public class MeshGraphView implements GraphView {
     }
 
     @Override
-    public void recalculateNodeCoordinates(int width, int height, int nodeSize, int leftSep, int topSep) {
+    public void recalculateVertexCoordinates(int width, int height, int nodeSize, int leftSep, int topSep) {
         this.nodeSize = (int) (height / mesh.getNoVertices());
         this.nodeSize = this.nodeSize > MAX_NODE_SIZE ? MAX_NODE_SIZE : this.nodeSize;
         this.nodeSize = this.nodeSize < MIN_NODE_SIZE ? MIN_NODE_SIZE : this.nodeSize;
@@ -76,7 +76,7 @@ public class MeshGraphView implements GraphView {
     }
 
     @Override
-    public int getNodeNum(int x, int y) {
+    public int getVertexNum(int x, int y) {
         int i = -1;
         double d2 = Double.POSITIVE_INFINITY;
         for (int v = 0; v < mesh.getNoVertices(); v++) {
@@ -90,12 +90,12 @@ public class MeshGraphView implements GraphView {
     }
 
     @Override
-    public Point getPosition(int nodeNum) {
+    public Point getVertexPosition(int nodeNum) {
         return new Point(rc[nodeNum][0], rc[nodeNum][1]);
     }
 
     @Override
-    public int getNodeSize() {
+    public int getVertexImageSize() {
         return nodeSize;
     }
 

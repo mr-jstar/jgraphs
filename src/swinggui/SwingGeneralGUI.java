@@ -997,7 +997,6 @@ public class SwingGeneralGUI extends JFrame {
                 //System.out.println(p + "@(" + v + ") " + vertexSize);
                 gc.fillOval(v.x - vertexSize / 2, v.y - vertexSize / 2, vertexSize, vertexSize);
             }
-
         } else {
             for (Edge e : division) {
                 gc.setColor(Color.BLACK);

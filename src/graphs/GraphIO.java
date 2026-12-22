@@ -27,7 +27,7 @@ public class GraphIO {
         Set<Edge> edges = g.getAllEdges();
         pw.println("false " + g.getNumVertices() + " " + edges.size());
         if (xy != null) {
-            for (Integer v : g.getVerticesNumbers()) {
+            for (int v= 0; v < g.getNumVertices(); v++ ) {
                 pw.println(xy[v * 2] + " " + xy[v * 2 + 1]);
             }
         } else {
@@ -37,7 +37,7 @@ public class GraphIO {
             }
         }
         for (Edge e : edges) {
-            pw.println(e.getVertexA() + " " + e.getVertexB() + " " + 1.0);//e.getWeight());
+            pw.println(e.getVertexA() + " " + e.getVertexB() + " " + e.getWeight());
         }
         pw.close();
     }

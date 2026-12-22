@@ -3,6 +3,7 @@ package swinggui;
 import graphs.Graph;
 import graphs.GridGraph;
 import java.awt.Point;
+import static java.lang.Math.round;
 
 /**
  *
@@ -30,17 +31,17 @@ public class GridGraphView implements GraphView {
 
     @Override
     public void recalculateVertexCoordinates(int width, int height, int nodeSize, int leftSep, int topSep) {
-        System.out.println(width + " x " + height);
+        //System.out.println(width + " x " + height);
         this.topSep = topSep;
         this.leftSep = leftSep;
         int rows = graph.getNumRows();
         int cols = graph.getNumColumns();
-        nodeSep = (int) ((height - topSep - nodeSize) / cols);
-        if (leftSep + rows * nodeSep + nodeSize > width) {
-            nodeSep = (int) ((width - leftSep - nodeSize) / rows);
+        nodeSep = (int) ((height - 2*topSep - nodeSize) / rows);
+        if (leftSep + cols * nodeSep + nodeSize > width) {
+            nodeSep = (int) ((width - leftSep - nodeSize) / cols);
         }
-        if (topSep + cols * nodeSep + nodeSize > height) {
-            nodeSep = (int) ((height - topSep - nodeSize) / cols);
+        if (2*topSep + rows * nodeSep + nodeSize > height) {
+            nodeSep = (int) ((height - 2*topSep - nodeSize) / cols);
         }
         //System.out.println("Node sep: " + nodeSep);
         if (nodeSep < 1) {
@@ -48,10 +49,11 @@ public class GridGraphView implements GraphView {
         }
         this.nodeSize = (int) (nodeSep / 5.0);
         this.nodeSize = this.nodeSize < MINNODESIZE ? MINNODESIZE : this.nodeSize;
+        this.nodeSize = this.nodeSize > 3*MINNODESIZE ? 3*MINNODESIZE : this.nodeSize;
         System.out.println("Node size: " + this.nodeSize);
         for (int n = 0; n < graph.getNumVertices(); n++) {
-            rc[n][0] = n % rows;  // column
-            rc[n][1] = n / rows;  // row
+            rc[n][0] = graph.col(n);  // column
+            rc[n][1] = rows - graph.row(n);  // row - inverted
             //System.out.println(n + "-> r=" + rc[n][0] + " c=" + rc[n][1]);
         }
     }
@@ -68,9 +70,9 @@ public class GridGraphView implements GraphView {
 
     @Override
     public int getVertexNum(int x, int y) {
-        int c = (int) ((x - leftSep) / nodeSep);
-        int r = (int) ((y - topSep) / nodeSep);
-        return r * graph.getNumColumns() + c;
+        int c = (int)round( (double)(x - leftSep) / nodeSep );
+        int r = graph.getNumRows() - (int)round( (double)(y - topSep) / nodeSep );
+        return graph.nodeNum(r, c);
     }
 
 }

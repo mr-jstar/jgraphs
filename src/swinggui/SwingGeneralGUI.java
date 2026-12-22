@@ -27,11 +27,13 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.event.WindowEvent;
 import java.awt.event.WindowListener;
+import java.awt.geom.Rectangle2D;
 import java.io.File;
 import java.io.FileReader;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.io.Reader;
+import static java.lang.Integer.max;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -49,7 +51,7 @@ public class SwingGeneralGUI extends JFrame {
 
     final static int KERNIGHAN_LIN_ITER_LIMIT = 32;
 
-    final private String nodeScaleViewLabelTxt = "Color scale for nodes (distance): ";
+    final private String vertexScaleViewLabelTxt = "Color scale for vertices (distance): ";
     final private String edgeScaleViewLabelTxt = "Color scale for edges (weights): ";
 
     final static int DEFAULTWIDTH = 2000;
@@ -59,15 +61,18 @@ public class SwingGeneralGUI extends JFrame {
     private static final Font[] fonts = FontFactory.makeFonts("SansSerif", Font.PLAIN, sizes);
     private static Font currentFont = fonts[fonts.length / 2];
 
-    final static int BASICNODESIZE = 20;
+    private static boolean vertexNumbers;
+    private static boolean edgeWeights;
 
-    private int leftSep = 10;
-    private int topSep = 10;
+    final static int BASICNODESIZE = 10;
+
+    private int leftSep = 3 * BASICNODESIZE;
+    private int topSep = 3 * BASICNODESIZE;
     private double minWght = 0;
     private double maxWght = 20;
 
-    private JTextField gridSizeTextField, edgeWeightRangeTextField, edgesPerNodeTextField;
-    final private JLabel nodeColorMapLabel, edgeColorMapLabel;
+    private JTextField gridSizeTextField, edgeWeightRangeTextField, edgesPerVertexTextField;
+    final private JLabel vertexColorMapLabel, edgeColorMapLabel;
 
     private Graph graph;
     private IMesh mesh;
@@ -77,10 +82,10 @@ public class SwingGeneralGUI extends JFrame {
 
     private final ColorMap edgeCM = new ColorMap(minWght, maxWght);
 
-    private double edgesPerNode = 4;
+    private double edgesPerVertex = 4;
 
-    private ColorMap nodeCM;
-    private JLabel nodeScaleViewLabel;
+    private ColorMap vertexCM;
+    private JLabel vertexScaleViewLabel;
     private JLabel edgeScaleViewLabel;
 
     private ButtonGroup algGroup;
@@ -108,15 +113,15 @@ public class SwingGeneralGUI extends JFrame {
                 edgeScaleViewLabel.setText(edgeScaleViewLabelTxt + "" + String.format("%.3g", minWght) + "--" + String.format("%.3g", maxWght));
                 edgeCM.setMin(minWght);
                 edgeCM.setMax(maxWght);
-                edgesPerNode = Double.parseDouble(edgesPerNodeTextField.getText());
+                edgesPerVertex = Double.parseDouble(edgesPerVertexTextField.getText());
                 long start = System.nanoTime();
-                graph = new GridGraph(Integer.parseInt(cr[0]), Integer.parseInt(cr[1]), minWght, maxWght, edgesPerNode);
+                graph = new GridGraph(Integer.parseInt(cr[0]), Integer.parseInt(cr[1]), minWght, maxWght, edgesPerVertex);
                 graphView = new GridGraphView((GridGraph) graph);
                 edgeColorMapLabel.setIcon(new ImageIcon(edgeCM.createColorScaleImage(300, 20, SwingConstants.HORIZONTAL)));
                 long finish = System.nanoTime();
                 System.out.println((finish - start) / 1000 + " microseconds");
                 clearWorkspace();
-                nodeScaleViewLabel.setText(nodeScaleViewLabelTxt + " - none - ");
+                vertexScaleViewLabel.setText(vertexScaleViewLabelTxt + " - none - ");
                 System.out.println("Draw graph " + ((GridGraph) graph).getNumColumns() + "x" + ((GridGraph) graph).getNumRows());
                 drawGraph(canvas.getGraphics(), canvas.getWidth(), canvas.getHeight());
             } catch (Exception ex) {
@@ -156,7 +161,7 @@ public class SwingGeneralGUI extends JFrame {
          */
         setLayout(new BorderLayout());
 
-        JLabel gridLabel = new JLabel("Grid size:");
+        JLabel gridLabel = new JLabel("Grid (r x c):");
         gridSizeTextField = new JTextField(10);
         gridSizeTextField.setText("10 x 10");
         gridSizeTextField.addActionListener(generateGridGraph);
@@ -165,9 +170,9 @@ public class SwingGeneralGUI extends JFrame {
         edgeWeightRangeTextField = new JTextField(10);
         edgeWeightRangeTextField.setText("0 : 20");
 
-        JLabel nodeLabel = new JLabel("Edges per node:");
-        edgesPerNodeTextField = new JTextField(5);
-        edgesPerNodeTextField.setText("4");
+        JLabel vertexLabel = new JLabel("Edges per vertex:");
+        edgesPerVertexTextField = new JTextField(5);
+        edgesPerVertexTextField.setText("4");
 
         JButton generateButton = new JButton("Generate");
         generateButton.addActionListener(generateGridGraph);
@@ -186,9 +191,9 @@ public class SwingGeneralGUI extends JFrame {
             public void actionPerformed(ActionEvent e) {
                 System.out.println("Delete graph");
                 clearWorkspace();
-                nodeScaleViewLabel.setText(nodeScaleViewLabelTxt + " - none - ");
+                vertexScaleViewLabel.setText(vertexScaleViewLabelTxt + " - none - ");
                 edgeColorMapLabel.setIcon(null);
-                nodeColorMapLabel.setIcon(null);
+                vertexColorMapLabel.setIcon(null);
                 drawGraph(canvas.getGraphics(), canvas.getWidth(), canvas.getHeight());
             }
         });
@@ -222,14 +227,16 @@ public class SwingGeneralGUI extends JFrame {
                     if (fileChooser.showSaveDialog(SwingGeneralGUI.this) == JFileChooser.APPROVE_OPTION) {
                         File file = fileChooser.getSelectedFile();
                         lastUsedDirectory = file.getParent();
-                        System.out.println("Save graph");
+                        System.out.println("Save graph: " + gridGraph.getNumRows() + " rows & " + gridGraph.getNumColumns() + " columns.");
                         try {
-                            double [] xy = new double[gridGraph.getNumVertices()*2];
-                            for( int i= 0; i < gridGraph.getNumRows(); i++)   
-                                for( int j= 0; j < gridGraph.getNumColumns(); j++) {
-                                    xy[2*(i*gridGraph.getNumColumns()+j)] = 1.0 *j / gridGraph.getNumColumns();
-                                    xy[2*(i*gridGraph.getNumColumns()+j)+1] = 1.0 *i / gridGraph.getNumRows();
-                                }
+                            double[] xy = new double[gridGraph.getNumVertices() * 2];
+                            int n = 0;
+                            int div = max(gridGraph.getNumRows(), gridGraph.getNumColumns());
+                            for (int i = 0; i < gridGraph.getNumVertices(); i++) {
+                                int r = gridGraph.row(i), c = gridGraph.col(i);
+                                xy[2 * i + 1] = 1.0 * r / (div - 1);
+                                xy[2 * i] = 1.0 * c / (div - 1);
+                            }
                             GraphIO.saveBasicGraph(gridGraph, new PrintWriter(file), xy);
                         } catch (IOException e) {
                             error("GRAPH NOT SAVED: " + e.getLocalizedMessage());
@@ -270,7 +277,7 @@ public class SwingGeneralGUI extends JFrame {
                     String name = file.getName();
                     clearWorkspace();
                     // check if this is a triangle mesh
-                    if (name.endsWith(".poly") || name.endsWith(".node") || name.endsWith(".ele")) {
+                    if (name.endsWith(".poly") || name.endsWith(".vertex") || name.endsWith(".ele")) {
                         System.out.println("Load mesh");
                         try {
                             mesh = fem.Util.loadTriangleMesh(file.getAbsolutePath());
@@ -377,8 +384,8 @@ public class SwingGeneralGUI extends JFrame {
         generatePanel.add(gridSizeTextField);
         generatePanel.add(edgeLabel);
         generatePanel.add(edgeWeightRangeTextField);
-        generatePanel.add(nodeLabel);
-        generatePanel.add(edgesPerNodeTextField);
+        generatePanel.add(vertexLabel);
+        generatePanel.add(edgesPerVertexTextField);
         generatePanel.add(generateButton);
 
         JPanel controlPanel = new JPanel();
@@ -391,21 +398,21 @@ public class SwingGeneralGUI extends JFrame {
         controlPanel.add(loadButton);
         controlPanel.add(exitButton);
         changeFontSize(6f, controlPanel);
-        nodeScaleViewLabel = new JLabel(nodeScaleViewLabelTxt + " - none - ");
+        vertexScaleViewLabel = new JLabel(vertexScaleViewLabelTxt + " - none - ");
         edgeScaleViewLabel = new JLabel(edgeScaleViewLabelTxt + " - none - ");
         JPanel scales = new JPanel();
         scales.setLayout(new FlowLayout(FlowLayout.CENTER, 20, 0));
         scales.setBackground(Color.LIGHT_GRAY);
-        scales.add(nodeScaleViewLabel);
-        nodeColorMapLabel = new JLabel();
-        scales.add(nodeColorMapLabel);
+        scales.add(vertexScaleViewLabel);
+        vertexColorMapLabel = new JLabel();
+        scales.add(vertexColorMapLabel);
         scales.add(edgeScaleViewLabel);
         edgeColorMapLabel = new JLabel();
         scales.add(edgeColorMapLabel);
         changeFontSize(6f, scales);
 
         algGroup = new ButtonGroup();
-        String aToolTip = " Click the node you want to start with.";
+        String aToolTip = " Click the vertex you want to start with.";
         JPanel abPanel = new JPanel();
         abPanel.setLayout(new FlowLayout(FlowLayout.CENTER, 5, 0));
         JMenu aM = new JMenu("Algorithms");
@@ -421,7 +428,7 @@ public class SwingGeneralGUI extends JFrame {
             ami.setFont(currentFont);
             ami.addActionListener(e -> {
                 aB.setSelected(true);
-                redrawContent(e);
+                SwingUtilities.invokeLater(()->redrawContent(e));
             });
             aM.add(ami);
         }
@@ -472,6 +479,20 @@ public class SwingGeneralGUI extends JFrame {
             fgroup.add(fontOpt);
             guiOpts.add(fontOpt);
         }
+        JCheckBox showVertexNumbers = new JCheckBox("Show vertices' numbers");
+        showVertexNumbers.setFont(currentFont);
+        showVertexNumbers.addActionListener(e -> {
+            vertexNumbers = !vertexNumbers;;
+            SwingUtilities.invokeLater(()->redrawContent(e));
+        });
+        guiOpts.add(showVertexNumbers);
+        JCheckBox showEdgeWeights = new JCheckBox("Show edges' weights");
+        showEdgeWeights.setFont(currentFont);
+        showEdgeWeights.addActionListener(e -> {
+            edgeWeights = !edgeWeights;
+            SwingUtilities.invokeLater(()->redrawContent(e));
+        });
+        guiOpts.add(showEdgeWeights);
 
         menuBar.add(guiOpts);
         setJMenuBar(menuBar);
@@ -506,7 +527,7 @@ public class SwingGeneralGUI extends JFrame {
                     return;
                 }
 
-                int nodeNum = graphView.getVertexNum(e.getX(), e.getY());
+                int vertexNum = graphView.getVertexNum(e.getX(), e.getY());
 
                 for (Thread t : runningAlgorithms) {
                     if (t.isAlive()) {
@@ -515,7 +536,7 @@ public class SwingGeneralGUI extends JFrame {
                     }
                 }
 
-                System.out.println("(" + e.getX() + "," + e.getY() + ") -> " + nodeNum);
+                System.out.println("(" + e.getX() + "," + e.getY() + ") -> " + vertexNum);
 
                 //String selectedtAlgorithm = algorithms.getSelectionModel().getSelectedItem();
                 String selectedtAlgorithm = algGroup.getSelection().getActionCommand();
@@ -527,14 +548,14 @@ public class SwingGeneralGUI extends JFrame {
                     System.err.println(selectedtAlgorithm);
                 }
                 try {
-                    if (graph != null && nodeNum >= 0) {
-                        System.out.println("Node # " + nodeNum);
+                    if (graph != null && vertexNum >= 0) {
+                        System.out.println("Vertex # " + vertexNum);
                         if (e.getButton() == MouseEvent.BUTTON1) {
                             clearWorkspace();
                             if (selectedtAlgorithm.equals("Dijkstra")) {
                                 System.out.println("Dijkstra");
                                 long start = System.nanoTime();
-                                pathsSS = GraphAlgorithms.dijkstra(graph, nodeNum);
+                                pathsSS = GraphAlgorithms.dijkstra(graph, vertexNum);
                                 long finish = System.nanoTime();
                                 System.out.println("Dijkstra: " + (finish - start) / 1e6 + " miliseconds");
                                 mst = null;
@@ -550,7 +571,7 @@ public class SwingGeneralGUI extends JFrame {
                                         canvas.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
                                         System.out.println("Bellman-Ford");
                                         long start = System.nanoTime();
-                                        pathsSS = GraphAlgorithms.bellmanFord(graph, nodeNum);
+                                        pathsSS = GraphAlgorithms.bellmanFord(graph, vertexNum);
                                         long finish = System.nanoTime();
                                         System.out.println("Bellman-Ford: " + (finish - start) / 1e6 + " miliseconds");
                                         mst = null;
@@ -575,7 +596,7 @@ public class SwingGeneralGUI extends JFrame {
                                         pathsAll = GraphAlgorithms.floydWarshall(graph);
                                         long finish = System.nanoTime();
                                         System.out.println("Floyd-Warshall: " + (finish - start) / 1e6 + " miliseconds");
-                                        pathsSS = pathsAll.getSSPaths(nodeNum);
+                                        pathsSS = pathsAll.getSSPaths(vertexNum);
                                         mst = null;
                                         drawGraph(canvas.getGraphics(), canvas.getWidth(), canvas.getHeight());
                                         System.out.println("Floyd-Warshall" + " finished.");
@@ -586,7 +607,7 @@ public class SwingGeneralGUI extends JFrame {
                             } else if (selectedtAlgorithm.equals("BFS")) {
                                 System.out.println("BFS");
                                 long start = System.nanoTime();
-                                pathsSS = GraphAlgorithms.bfs(graph, nodeNum);
+                                pathsSS = GraphAlgorithms.bfs(graph, vertexNum);
                                 long finish = System.nanoTime();
                                 System.out.println("BFS:" + (finish - start) / 1e6 + " miliseconds");
                                 mst = null;
@@ -701,7 +722,7 @@ public class SwingGeneralGUI extends JFrame {
                                         canvas.setCursor(Cursor.getPredefinedCursor(Cursor.WAIT_CURSOR));
                                         System.out.println("Kernighan-Lin");
                                         long start = System.nanoTime();
-                                        List<List<Edge>> klResults = GraphAlgorithms.partition_Kernighan_Lin(graph, nodeNum, KERNIGHAN_LIN_ITER_LIMIT);
+                                        List<List<Edge>> klResults = GraphAlgorithms.partition_Kernighan_Lin(graph, vertexNum, KERNIGHAN_LIN_ITER_LIMIT);
                                         if (klResults != null) {
                                             division = klResults.get(0);
                                             GraphAlgorithms.edgeListToVertexSet(klResults.get(1), halfA);
@@ -721,29 +742,29 @@ public class SwingGeneralGUI extends JFrame {
                             }
 
                             if (pathsSS != null) {
-                                colorNodes(canvas.getGraphics());
+                                colorVertices(canvas.getGraphics());
                                 ArrayList<Integer> longestPath = decodePathTo(pathsSS.farthest);
                                 printPath(longestPath);
                             } else {
-                                nodeScaleViewLabel.setText(nodeScaleViewLabelTxt + " - none - ");
+                                vertexScaleViewLabel.setText(vertexScaleViewLabelTxt + " - none - ");
                             }
                             if (mst != null) {
                                 drawMST(canvas.getGraphics(), canvas.getWidth(), canvas.getHeight());
                             }
                         }
                         if (e.getButton() == MouseEvent.BUTTON3 && pathsAll != null) {
-                            pathsSS = pathsAll.getSSPaths(nodeNum);
+                            pathsSS = pathsAll.getSSPaths(vertexNum);
                             for (int i = 0; i < pathsSS.p.length; i++) {
                                 System.out.print(" " + pathsSS.p[i]);
                             }
                             System.out.println();
-                            colorNodes(canvas.getGraphics()
+                            colorVertices(canvas.getGraphics()
                             );
                         }
                         if (e.getButton() == MouseEvent.BUTTON2) {
                             if (pathsSS != null) {
-                                int dn = nodeNum;
-                                System.out.println("Path to node " + dn);
+                                int dn = vertexNum;
+                                System.out.println("Path to vertex " + dn);
                                 ArrayList<Integer> path = decodePathTo(dn);
                                 printPath(path);
                                 drawPath(canvas.getGraphics(), path);
@@ -824,8 +845,8 @@ public class SwingGeneralGUI extends JFrame {
                     } catch (InterruptedException ex) {
 
                     }
-                    if (runningAlgorithms.size() > 0) {
-                        System.err.println(runningAlgorithms.size() + " running");
+                    if (runningAlgorithms.isEmpty()) {
+                        //System.err.println(runningAlgorithms.size() + " running");
                     }
                     for (Thread t : runningAlgorithms) {
                         if (t.isAlive()) {
@@ -890,9 +911,9 @@ public class SwingGeneralGUI extends JFrame {
         //System.err.println("Redrawing after " + e.getClass());
         drawGraph(canvas.getGraphics(), canvas.getWidth(), canvas.getHeight());
         if (pathsSS != null) {
-            colorNodes(canvas.getGraphics());
+            colorVertices(canvas.getGraphics());
         } else {
-            nodeScaleViewLabel.setText(nodeScaleViewLabelTxt + " - none - ");
+            vertexScaleViewLabel.setText(vertexScaleViewLabelTxt + " - none - ");
         }
     }
 
@@ -947,7 +968,7 @@ public class SwingGeneralGUI extends JFrame {
         if (graph == null || graph.getNumVertices() < 1) {
             return;
         } else {
-            //System.out.println("Drawing " + graph.getNumVertices() + " nodes.");
+            //System.out.println("Drawing " + graph.getNumVertices() + " vertexs.");
         }
         gc.setColor(Color.GRAY);
         gc.setStroke(new BasicStroke(2));
@@ -962,16 +983,19 @@ public class SwingGeneralGUI extends JFrame {
                 Point vA = graphView.getVertexPosition(e.getVertexA());
                 Point vB = graphView.getVertexPosition(e.getVertexB());
                 gc.drawLine(vA.x, vA.y, vB.x, vB.y);
+                if (edgeWeights) {
+                    gc.drawString("" + String.format("%.3g", e.getWeight()), (vA.x + vB.x) / 2, (vA.y + vB.y) / 2);
+                }
             }
         }
 
         if (division.isEmpty()) {
             gc.setColor(Color.DARK_GRAY);
-            int nodeSize = graphView.getVertexImageSize();
+            int vertexSize = graphView.getVertexImageSize();
             for (int p = 0; p < graph.getNumVertices(); p++) {
                 Point v = graphView.getVertexPosition(p);
-                //System.out.println(p + "@(" + v + ") " + nodeSize);
-                gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
+                //System.out.println(p + "@(" + v + ") " + vertexSize);
+                gc.fillOval(v.x - vertexSize / 2, v.y - vertexSize / 2, vertexSize, vertexSize);
             }
 
         } else {
@@ -981,18 +1005,28 @@ public class SwingGeneralGUI extends JFrame {
                 Point vB = graphView.getVertexPosition(e.getVertexB());
                 gc.drawLine(vA.x, vA.y, vB.x, vB.y);
             }
-            int nodeSize = graphView.getVertexImageSize();
+            int vertexSize = graphView.getVertexImageSize();
             gc.setColor(Color.RED);
             for (Integer p : halfA) {
                 Point v = graphView.getVertexPosition(p);
-                //System.out.println(p + "@(" + v + ") " + nodeSize);
-                gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
+                //System.out.println(p + "@(" + v + ") " + vertexSize);
+                gc.fillOval(v.x - vertexSize / 2, v.y - vertexSize / 2, vertexSize, vertexSize);
             }
             gc.setColor(Color.GREEN);
             for (Integer p : halfB) {
                 Point v = graphView.getVertexPosition(p);
-                //System.out.println(p + "@(" + v + ") " + nodeSize);
-                gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
+                //System.out.println(p + "@(" + v + ") " + vertexSize);
+                gc.fillOval(v.x - vertexSize / 2, v.y - vertexSize / 2, vertexSize, vertexSize);
+            }
+        }
+        if (vertexNumbers) {
+            gc.setColor(Color.WHITE);
+            FontMetrics fm = gc.getFontMetrics();
+            for (int n = 0; n < graph.getNumVertices(); n++) {
+                Point v = graphView.getVertexPosition(n);
+                String str = String.format("%d", n);
+                Rectangle2D b = fm.getStringBounds(str, gc);
+                gc.drawString(str, (int)(v.x-b.getCenterX()), (int)(v.y-b.getCenterY()));
             }
         }
     }
@@ -1020,27 +1054,27 @@ public class SwingGeneralGUI extends JFrame {
                 gc.drawLine(vA.x, vA.y, vB.x, vB.y);
             }
         }
-        int nodeSize = graphView.getVertexImageSize();
+        int vertexSize = graphView.getVertexImageSize();
         for (int p = 0; p < graph.getNumVertices(); p++) {
             Point v = graphView.getVertexPosition(p);
-            gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
+            gc.fillOval(v.x - vertexSize / 2, v.y - vertexSize / 2, vertexSize, vertexSize);
         }
     }
 
-    private void colorNodes(Graphics g) {
+    private void colorVertices(Graphics g) {
         Graphics2D gc = (Graphics2D) g;
         if (graph == null || graph.getNumVertices() < 1) {
             return;
         }
         double[] colors = pathsSS.d;
-        nodeCM = new ColorMap(pathsSS.dMin, pathsSS.dMax);
-        nodeColorMapLabel.setIcon(new ImageIcon(nodeCM.createColorScaleImage(300, 20, SwingConstants.HORIZONTAL)));
-        nodeScaleViewLabel.setText(nodeScaleViewLabelTxt + String.format("%.3g", pathsSS.dMin) + " -- " + String.format("%.3g", pathsSS.dMax));
-        int nodeSize = graphView.getVertexImageSize();
+        vertexCM = new ColorMap(pathsSS.dMin, pathsSS.dMax);
+        vertexColorMapLabel.setIcon(new ImageIcon(vertexCM.createColorScaleImage(300, 20, SwingConstants.HORIZONTAL)));
+        vertexScaleViewLabel.setText(vertexScaleViewLabelTxt + String.format("%.3g", pathsSS.dMin) + " -- " + String.format("%.3g", pathsSS.dMax));
+        int vertexSize = graphView.getVertexImageSize();
         for (int p = 0; p < graph.getNumVertices(); p++) {
             Point v = graphView.getVertexPosition(p);
-            gc.setColor(nodeCM.getColorForValue(colors[p]));
-            gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
+            gc.setColor(vertexCM.getColorForValue(colors[p]));
+            gc.fillOval(v.x - vertexSize / 2, v.y - vertexSize / 2, vertexSize, vertexSize);
         }
     }
 

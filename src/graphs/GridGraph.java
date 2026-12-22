@@ -10,33 +10,36 @@ import java.util.Random;
  */
 public class GridGraph extends BasicGraph {
 
-    private int numColumns;
-    private int numRows;
+    private int numOfRows;
+    private int numOfColumns;
     private static final Random rand = new Random();
 
     private double minEdgeWeight, maxEdgeWeight;
 
     public GridGraph() {
         super();
-        numColumns = numRows = 0;
+        numOfRows = numOfColumns = 0;
     }
 
-    public GridGraph(int nC, int nR, double wMin, double wMax, double avgEdgesPerNode) {
+    public GridGraph(int nR, int nC, double wMin, double wMax, double avgEdgesPerNode) {
         super();
-        numColumns = nC;
-        numRows = nR;
-        nextVertexNo = numColumns * numRows;
-        int nMax = numColumns * numRows;
+        numOfRows = nR;
+        numOfColumns = nC;
+        nextVertexNo = numOfRows * numOfColumns;
+        int nMax = numOfRows * numOfColumns;
         double dW = wMax - wMin;
-        for (int c = 0; c < numColumns; c++) {
-            for (int r = 0; r < numRows; r++) {
-                int nn = c * numRows + r;
+        System.out.printf( "[ col , row ] number\n");
+        for (int r = 0; r < numOfRows; r++) {
+            for (int c = 0; c < numOfColumns; c++) {
+                int nn = r * numOfColumns + c;
                 connectLists.put(nn, new HashSet<>());
+                System.out.printf("[%5d,%5d] %6d\n",r,c,nn);
             }
         }
-        for (int c = 0; c < numColumns; c++) {
-            for (int r = 1; r < numRows; r++) {
-                int n2 = c * numRows + r;
+        System.out.printf("Edges:\n");
+        for (int c = 0; c < numOfRows; c++) {
+            for (int r = 1; r < numOfColumns; r++) {
+                int n2 = c * numOfColumns + r;
                 int n1 = n2 - 1;
                 HashSet<Edge> l1 = connectLists.get(n1);
                 HashSet<Edge> l2 = connectLists.get(n2);
@@ -44,19 +47,21 @@ public class GridGraph extends BasicGraph {
                 if (rand.nextDouble() < avgEdgesPerNode / 4) {
                     l1.add(new Edge(n1, n2, w12));
                     l2.add(new Edge(n2, n1, w12));
+                    System.out.printf( "%5d - %5d  %.3g\n", n1, n2, w12 );
                 }
             }
         }
-        for (int c = 1; c < numColumns; c++) {
-            for (int r = 0; r < numRows; r++) {
-                int n2 = c * numRows + r;
-                int n1 = n2 - numRows;
+        for (int c = 1; c < numOfRows; c++) {
+            for (int r = 0; r < numOfColumns; r++) {
+                int n2 = c * numOfColumns + r;
+                int n1 = n2 - numOfColumns;
                 HashSet<Edge> l1 = connectLists.get(n1);
                 HashSet<Edge> l2 = connectLists.get(n2);
                 double w12 = wMin + dW * rand.nextDouble();
                 if (rand.nextDouble() < avgEdgesPerNode / 4) {
                     l1.add(new Edge(n1, n2, w12));
                     l2.add(new Edge(n2, n1, w12));
+                    System.out.printf( "%5d - %5d  %.3g\n", n1, n2, w12 );
                 }
             }
         }
@@ -65,24 +70,24 @@ public class GridGraph extends BasicGraph {
 
     public GridGraph(int nC, int nR, Graph toCopy ) {
         super();
-        numColumns = nC;
-        numRows = nR;
-        nextVertexNo = numColumns * numRows;
-        int nMax = numColumns * numRows;
-        for (int c = 0; c < numColumns; c++) {
-            for (int r = 0; r < numRows; r++) {
-                int nn = c * numRows + r;
+        numOfRows = nC;
+        numOfColumns = nR;
+        nextVertexNo = numOfRows * numOfColumns;
+        int nMax = numOfRows * numOfColumns;
+        for (int c = 0; c < numOfRows; c++) {
+            for (int r = 0; r < numOfColumns; r++) {
+                int nn = c * numOfColumns + r;
                 connectLists.put(nn, new HashSet<>(toCopy.getConnectionsList(nn)));
             }
         }
     }
 
-    public GridGraph(int nC, int nR, HashMap<Integer, HashSet<Edge>> connectLists ) {
+    public GridGraph(int nR, int nC, HashMap<Integer, HashSet<Edge>> connectLists ) {
         super();
-        numColumns = nC;
-        numRows = nR;
-        nextVertexNo = numColumns * numRows;
-        int nMax = numColumns * numRows;
+        numOfRows = nR;
+        numOfColumns = nC;
+        nextVertexNo = numOfRows * numOfColumns;
+        int nMax = numOfRows * numOfColumns;
         this.connectLists = connectLists;
         updateEdgesWeights();
     }
@@ -91,21 +96,21 @@ public class GridGraph extends BasicGraph {
      * @return the node number given row and column
      */
     public int nodeNum(int r, int c) {
-        return c * numRows + r;
+        return r * numOfColumns + c;
     }
 
     /**
      * @return the row number given node number
      */
     public int row(int n) {
-        return n % numRows;
+        return n / numOfColumns;
     }
 
     /**
      * @return the column number given node number
      */
     public int col(int n) {
-        return (int) (n / numRows);
+        return n % numOfColumns;
     }
 
     /**
@@ -113,7 +118,7 @@ public class GridGraph extends BasicGraph {
      */
     @Override
     public int getNumVertices() {
-        return numColumns * numRows;
+        return numOfRows * numOfColumns;
     }
 
     /**
@@ -121,7 +126,7 @@ public class GridGraph extends BasicGraph {
      */
     @Override
     public String getVertexLabel(int n) {
-        if (n >= 0 && n < numColumns * numRows) {
+        if (n >= 0 && n < numOfRows * numOfColumns) {
             return "" + n;
         } else {
             return null;
@@ -129,22 +134,22 @@ public class GridGraph extends BasicGraph {
     }
 
     /**
-     * @return the numColumns
+     * @return the numOfRows
      */
     public int getNumColumns() {
-        return numColumns;
+        return numOfColumns;
     }
 
     /**
-     * @return the numRows
+     * @return the numOfColumns
      */
     public int getNumRows() {
-        return numRows;
+        return numOfRows;
     }
 
     @Override
     public String toString() {
-        String s = new String(""+ numColumns + ' ' + numRows +'\n');
+        String s = new String(""+ numOfRows + ' ' + numOfColumns +'\n');
         for (Integer i : connectLists.keySet()) {
             s += "\n\t" + i + ":";
             for (Edge e : connectLists.get(i)) {

@@ -224,12 +224,13 @@ public class SwingGeneralGUI extends JFrame {
                         lastUsedDirectory = file.getParent();
                         System.out.println("Save graph");
                         try {
-                            double [] xy = new double[gridGraph.getNumVertices()*2];
-                            for( int i= 0; i < gridGraph.getNumRows(); i++)   
-                                for( int j= 0; j < gridGraph.getNumColumns(); j++) {
-                                    xy[2*(i*gridGraph.getNumColumns()+j)] = 1.0 *j / gridGraph.getNumColumns();
-                                    xy[2*(i*gridGraph.getNumColumns()+j)+1] = 1.0 *i / gridGraph.getNumRows();
+                            double[] xy = new double[gridGraph.getNumVertices() * 2];
+                            for (int i = 0; i < gridGraph.getNumColumns(); i++) {
+                                for (int j = 0; j < gridGraph.getNumRows(); j++) {
+                                    xy[2 * (i * gridGraph.getNumRows() + j)+1] = 1.0 * i / (gridGraph.getNumColumns()-1);
+                                    xy[2 * (i * gridGraph.getNumRows() + j)] = 1.0 * j / (gridGraph.getNumRows()-1);
                                 }
+                            }
                             GraphIO.saveBasicGraph(gridGraph, new PrintWriter(file), xy);
                         } catch (IOException e) {
                             error("GRAPH NOT SAVED: " + e.getLocalizedMessage());
@@ -972,6 +973,11 @@ public class SwingGeneralGUI extends JFrame {
                 Point v = graphView.getVertexPosition(p);
                 //System.out.println(p + "@(" + v + ") " + nodeSize);
                 gc.fillOval(v.x - nodeSize / 2, v.y - nodeSize / 2, nodeSize, nodeSize);
+            }
+            gc.setColor(Color.WHITE);
+            for (int p = 0; p < graph.getNumVertices(); p++) {
+                Point v = graphView.getVertexPosition(p);
+                gc.drawString("" + p, v.x, v.y);
             }
 
         } else {

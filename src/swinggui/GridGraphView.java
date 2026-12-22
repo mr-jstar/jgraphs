@@ -48,11 +48,11 @@ public class GridGraphView implements GraphView {
         }
         this.nodeSize = (int) (nodeSep / 5.0);
         this.nodeSize = this.nodeSize < MINNODESIZE ? MINNODESIZE : this.nodeSize;
-        System.out.println("Node size: " + this.nodeSize);
+        System.out.println("Node size: " + this.nodeSize + " " + graph.getNumVertices() + " v, " + rows + " rows");
         for (int n = 0; n < graph.getNumVertices(); n++) {
-            rc[n][0] = n % rows;  // column
-            rc[n][1] = n / rows;  // row
-            //System.out.println(n + "-> r=" + rc[n][0] + " c=" + rc[n][1]);
+            rc[n][0] = n % cols;  // column
+            rc[n][1] = (rows-1) - n / cols;  // row
+            System.out.println(n + "-> c=" + rc[n][0] + " r=" + rc[n][1]);
         }
     }
 
@@ -68,8 +68,9 @@ public class GridGraphView implements GraphView {
 
     @Override
     public int getVertexNum(int x, int y) {
-        int c = (int) ((x - leftSep) / nodeSep);
-        int r = (int) ((y - topSep) / nodeSep);
+        int c = (int) ((double)(x - leftSep) / nodeSep);
+        int r = (graph.getNumRows()-1) - (int) ((y - topSep) / nodeSep);
+        System.out.printf("(%d,%d)->[%d,%d] -> n\n", x, y,c,r,r * graph.getNumColumns() + c);
         return r * graph.getNumColumns() + c;
     }
 

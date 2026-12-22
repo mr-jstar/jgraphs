@@ -26,12 +26,12 @@ public class GridGraph extends BasicGraph {
         numColumns = nC;
         numRows = nR;
         nextVertexNo = numColumns * numRows;
-        int nMax = numColumns * numRows;
         double dW = wMax - wMin;
         for (int c = 0; c < numColumns; c++) {
             for (int r = 0; r < numRows; r++) {
                 int nn = c * numRows + r;
                 connectLists.put(nn, new HashSet<>());
+                System.out.printf("r=%d, c=%d -> n=%d\n", r,c,nn);
             }
         }
         for (int c = 0; c < numColumns; c++) {
